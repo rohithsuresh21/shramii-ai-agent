@@ -1,10 +1,12 @@
 from pathlib import Path
+
 from streamlit.testing.v1 import AppTest
 
+
 def test_streamlit_conversation_smoke(monkeypatch):
-    monkeypatch.setenv("MODEL_PROVIDER","mock")
-    monkeypatch.setenv("STORAGE","memory")
-    at=AppTest.from_file(str(Path(__file__).resolve().parents[1]/"app.py")).run()
+    monkeypatch.setenv("MODEL_PROVIDER", "mock")
+    monkeypatch.setenv("STORAGE", "memory")
+    at = AppTest.from_file(str(Path(__file__).resolve().parents[1] / "app.py")).run()
     assert not at.exception
     at.button[0].click().run()
     assert not at.exception

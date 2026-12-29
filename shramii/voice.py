@@ -1,10 +1,15 @@
 import json
+
 import streamlit as st
+
 
 def speak_widget(text: str, language: str):
     """Optional browser TTS; only validated response text reaches this widget."""
-    payload = json.dumps({"text":text,"lang":"hi-IN" if language=="hi" else "en-IN"},ensure_ascii=True).replace("<","\\u003c")
-    st.iframe(f"""
+    payload = json.dumps(
+        {"text": text, "lang": "hi-IN" if language == "hi" else "en-IN"}, ensure_ascii=True
+    ).replace("<", "\\u003c")
+    st.iframe(
+        f"""
     <button id="speak" style="font:14px system-ui;padding:8px 14px;border:1px solid #a1a1aa;border-radius:6px;background:#fafafa;color:#18181b;cursor:pointer">▶ Speak reply</button>
     <span id="status" style="font:12px system-ui;color:#777;margin-left:8px"></span>
     <script>
@@ -23,4 +28,6 @@ def speak_widget(text: str, language: str):
       speechSynthesis.speak(u);
     }};
     </script>
-    """,height=50)
+    """,
+        height=50,
+    )

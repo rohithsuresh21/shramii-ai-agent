@@ -1,5 +1,7 @@
 from typing import TypedDict
+
 from shramii.models import Extraction, Outcome
+
 
 class State(TypedDict, total=False):
     booking_id: str
@@ -15,3 +17,4 @@ class State(TypedDict, total=False):
     outcome: Outcome
     route: str
     error: str
+    audit_warning: str

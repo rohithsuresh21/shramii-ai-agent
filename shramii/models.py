@@ -1,7 +1,11 @@
 from typing import Literal
+
 from pydantic import BaseModel, ConfigDict, Field
 
-Intent = Literal["confirm", "cancel", "reschedule", "details", "question", "opt_out", "unavailable", "unknown"]
+Intent = Literal[
+    "confirm", "cancel", "reschedule", "details", "question", "opt_out", "unavailable", "unknown"
+]
+
 
 class Extraction(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -13,6 +17,7 @@ class Extraction(BaseModel):
     urgency: Literal["normal", "urgent"] = "normal"
     question: str | None = None
     vague_time: bool = False
+
 
 class Outcome(BaseModel):
     status: str

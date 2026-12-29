@@ -1,12 +1,15 @@
 import json
 import re
 from pathlib import Path
+
 from langchain_core.documents import Document
 
 FAQ = Path(__file__).resolve().parents[1] / "data" / "faq.json"
 
+
 class FAQRetriever:
     """Conservative multilingual phrase retrieval over a tiny closed FAQ."""
+
     def __init__(self, path=FAQ):
         self.documents = [
             Document(page_content=row["en"], metadata=row)
@@ -17,8 +20,11 @@ class FAQRetriever:
         q = " ".join(question.casefold().split())
         ranked = []
         for doc in self.documents:
-            hits = [phrase for phrase in doc.metadata["keywords"]
-                    if re.search(r"(?<!\w)" + re.escape(phrase.casefold()) + r"(?!\w)", q)]
+            hits = [
+                phrase
+                for phrase in doc.metadata["keywords"]
+                if re.search(r"(?<!\w)" + re.escape(phrase.casefold()) + r"(?!\w)", q)
+            ]
             if hits:
                 ranked.append((max(map(len, hits)), doc))
         ranked.sort(key=lambda item: item[0], reverse=True)
