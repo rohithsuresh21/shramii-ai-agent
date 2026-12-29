@@ -1,6 +1,12 @@
 import re
 from shramii.models import Extraction
-from shramii.prompts import EXTRACTION_PROMPT
+from shramii.prompts import EXTRACTION_PROMPT, FAQ_PROMPT
+from pydantic import BaseModel, ConfigDict
+
+class GroundedReply(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    source_id: str
+    response_text: str
 from shramii.config import Settings
 
 class MockExtractor:
@@ -31,10 +37,10 @@ class MockExtractor:
             e.vague_time = True
         else:
             for pattern, slot in [
-                (r"\b(?:09:00|9\s*am|9\s*baje)\b", "09:00"),
-                (r"\b(?:11:00|11\s*am|11\s*baje)\b", "11:00"),
-                (r"\b(?:14:00|2\s*pm|2\s*baje)\b", "14:00"),
-                (r"\b(?:16:00|4\s*pm|4\s*baje)\b", "16:00")
+                (r"\b(?:09:00|9\s*am|9\s*baje|9\s*बजे)\b", "09:00"),
+                (r"\b(?:11:00|11\s*am|11\s*baje|11\s*बजे)\b", "11:00"),
+                (r"\b(?:14:00|2\s*pm|2\s*baje|2\s*बजे)\b", "14:00"),
+                (r"\b(?:16:00|4\s*pm|4\s*baje|4\s*बजे)\b", "16:00")
             ]:
                 if re.search(pattern, t):
                     e.preferred_slot = slot
@@ -60,9 +66,24 @@ class ModelExtractor:
         else:
             raise ValueError("MODEL_PROVIDER must be mock, gemini or ollama")
         self.chain = EXTRACTION_PROMPT | model.with_structured_output(Extraction)
+        self.faq_chain = FAQ_PROMPT | model.with_structured_output(GroundedReply)
 
     def extract(self, text):
-        return Extraction.model_validate(self.chain.invoke({"reply":text}))
+        for attempt in range(2):
+            try:
+                return Extraction.model_validate(self.chain.invoke({"reply":text}))
+            except Exception:
+                if attempt:
+                    raise
+
+    def grounded_answer(self, question, answer, source_id, language):
+        try:
+            reply = GroundedReply.model_validate(self.faq_chain.invoke({"question":question,"context":answer,"source_id":source_id,"language":language}))
+            if reply.source_id == source_id and reply.response_text.strip() == answer.strip():
+                return reply.response_text
+        except Exception:
+            pass
+        return answer
 
 def build_extractor(settings):
     return MockExtractor() if settings.provider == "mock" else ModelExtractor(settings)
