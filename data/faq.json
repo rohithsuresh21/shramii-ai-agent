@@ -1,0 +1,6 @@
+[
+  {"id":"visit_fee","keywords":["visit charge","inspection fee","diagnostic fee","visit fee","visiting charge","विजिट शुल्क","जांच शुल्क","visit ka charge"],"en":"The mock inspection visit fee is ₹299. Repair parts and labour are quoted separately.","hi":"डेमो निरीक्षण शुल्क ₹299 है। मरम्मत और पुर्जों का शुल्क अलग से बताया जाएगा।"},
+  {"id":"payment","keywords":["payment method","pay by","upi","cash","भुगतान","नकद"],"en":"Mock payment options are cash or UPI after the visit.","hi":"डेमो भुगतान विकल्प विजिट के बाद नकद या यूपीआई हैं।"},
+  {"id":"warranty","keywords":["service warranty","warranty period","वारंटी"],"en":"The mock service workmanship warranty is 30 days; parts depend on the supplier.","hi":"डेमो सेवा की कारीगरी की वारंटी 30 दिन है; पुर्जों की वारंटी आपूर्तिकर्ता पर निर्भर है।"},
+  {"id":"hours","keywords":["working hours","service hours","open hours","समय क्या"],"en":"Mock service slots are 09:00, 11:00, 14:00 and 16:00.","hi":"डेमो सेवा स्लॉट 09:00, 11:00, 14:00 और 16:00 हैं।"}
+]
