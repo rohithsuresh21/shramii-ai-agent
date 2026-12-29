@@ -37,7 +37,7 @@ class AgentSystem:
 
     @traceable(name="customer_turn")
     def turn(self, state, text):
-        base = {k:v for k,v in state.items() if k in ("booking_id","phase","language","retry_count","intent","details")}
+        base = {k:v for k,v in state.items() if k in ("booking_id","phase","language","retry_count","clarification_count","intent","details")}
         base.update(event_id=str(uuid4()),customer_input=text)
         if base.get("phase") == "closed" and not self.store.is_opted_out(base["booking_id"]):
             raise ValueError("Conversation closed; start a new call.")
