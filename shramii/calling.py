@@ -8,8 +8,6 @@ def calling_agent(state, store):
         return {"route":"end","phase":"closed","outcome":Outcome(status="opted_out",reason="Customer opted out; automated call suppressed.",response_text=msg("opt_out",lang))}
     if not text or text.casefold() == "no_answer":
         return {"route":"end","phase":"closed","outcome":Outcome(status="callback",reason="No answer; retain booking and queue callback.",response_text=msg("callback",lang))}
-    if state.get("phase","calling") != "calling":
-        return {"route":"detail"}
     if text == "2":
         return {"route":"decision","intent":"cancel"}
     if text in ("1","3"):
