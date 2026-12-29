@@ -8,6 +8,7 @@ class State(TypedDict, total=False):
     phase: str
     language: str
     retry_count: int
+    clarification_count: int
     intent: str
     details: dict
     extraction: Extraction
