@@ -1,0 +1,18 @@
+name: Improvement
+description: Propose a focused engineering change.
+title: "[Improvement] "
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What current behavior needs improvement?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed approach
+      description: Include alternatives, tradeoffs and how to verify the change.
+    validations:
+      required: true

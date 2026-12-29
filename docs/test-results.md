@@ -2,7 +2,7 @@
 
 Environment: Python 3.12; mock extractor; in-memory reference storage; real LangGraph execution.
 
-Latest local test run: **23 passed, 1 skipped** (live database test requires services).
+Latest local test run: **24 passed, 1 skipped** (live database test requires services).
 
 | Scenario | Observed status | Reason |
 |---|---|---|
@@ -19,6 +19,6 @@ Latest local test run: **23 passed, 1 skipped** (live database test requires ser
 | known FAQ | faq_answer | Retrieved FAQ source: visit_fee. |
 | model timeout injection | escalated | Extraction failed (TimeoutError). |
 
-All eight mandatory scenarios were asserted by pytest. Additional checks cover concurrent slot allocation, waiting-list eligibility, Hindi/English FAQ and extraction, JSONL schema validation, bounded retries, model and DB failure, audit failure, and Streamlit startup/conversation.
+All eight mandatory scenarios were asserted by pytest. Additional checks cover concurrent slot allocation, waiting-list eligibility, Hindi/English FAQ and extraction, JSONL schema validation, bounded retries, model and DB failure, audit failure, environment configuration, and Streamlit startup/conversation.
 
-Cloud model responses, browser audio playback, LangSmith cloud traces, and live database verification are not claimed by these results. The optional integration test and CI service configuration are included.
+The earlier full GitHub Actions run [#13](https://github.com/rohithsuresh21/shramii-ai-agent/actions/runs/52594775798) passed the live PostgreSQL/MongoDB integration test. This local result covers the current code; the new CI revision verifies the updated suite. Cloud model responses, audible browser playback and LangSmith cloud traces are not claimed by these results.

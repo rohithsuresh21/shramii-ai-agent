@@ -1,0 +1,13 @@
+digraph Cover {
+  graph [bgcolor="#152D35", pad="0.42", fontname="DejaVu Sans"]
+  node [shape=plain, fontname="DejaVu Sans"]
+  cover [label=<
+    <TABLE BORDER="0" CELLBORDER="0" CELLSPACING="10" CELLPADDING="12" BGCOLOR="#152D35">
+      <TR><TD COLSPAN="3" ALIGN="LEFT"><FONT COLOR="#9FD1C5" POINT-SIZE="13"><B>SERVICE OPERATIONS  /  VOICE-FIRST WORKFLOW</B></FONT></TD></TR>
+      <TR><TD COLSPAN="3" ALIGN="LEFT"><FONT COLOR="#FFFFFF" POINT-SIZE="49"><B>SHRAMII</B></FONT></TD></TR>
+      <TR><TD COLSPAN="3" ALIGN="LEFT"><FONT COLOR="#D0E5DF" POINT-SIZE="18">From customer conversation to a verified repair visit.</FONT></TD></TR>
+      <TR><TD WIDTH="250" ALIGN="LEFT" BGCOLOR="#254A4B"><FONT COLOR="#FFFFFF" POINT-SIZE="15"><B>UNDERSTAND</B></FONT><BR ALIGN="LEFT"/><FONT COLOR="#B9DCD4" POINT-SIZE="12">Bilingual structured extraction</FONT></TD>
+          <TD WIDTH="250" ALIGN="LEFT" BGCOLOR="#254A4B"><FONT COLOR="#FFFFFF" POINT-SIZE="15"><B>VERIFY</B></FONT><BR ALIGN="LEFT"/><FONT COLOR="#B9DCD4" POINT-SIZE="12">Transaction-safe scheduling</FONT></TD>
+          <TD WIDTH="250" ALIGN="LEFT" BGCOLOR="#254A4B"><FONT COLOR="#FFFFFF" POINT-SIZE="15"><B>RESPOND</B></FONT><BR ALIGN="LEFT"/><FONT COLOR="#B9DCD4" POINT-SIZE="12">Grounded text and speech</FONT></TD></TR>
+    </TABLE>>]
+}

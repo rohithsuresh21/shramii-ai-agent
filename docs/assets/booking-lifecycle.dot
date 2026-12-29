@@ -1,0 +1,23 @@
+digraph Lifecycle {
+  graph [rankdir=TB, bgcolor="#F5F8F7", pad="0.3", nodesep=0.65, ranksep=0.52, fontname="DejaVu Sans", fontsize=20, fontcolor="#18313A", label="BOOKING LIFECYCLE", labelloc=t, labeljust=l]
+  node [shape=box, style="rounded,filled", fontname="DejaVu Sans", fontsize=13, color="#A7BDB9", fillcolor="#FFFFFF", fontcolor="#18313A", margin="0.22,0.15", penwidth=1.3]
+  edge [color="#698782", fontname="DejaVu Sans", fontsize=10, fontcolor="#415D59", arrowsize=0.65, penwidth=1.3]
+  intent [label="Confirmed customer intent\nConfirm / cancel / reschedule"]
+  subgraph cluster_tx {
+    label="POSTGRESQL TRANSACTION"; color="#A7BDB9"; style="rounded,dashed"; fontname="DejaVu Sans"; fontsize=12; fontcolor="#315C57"; margin=20
+    lock [label="Lock active schedule\nValidate operation"]
+    conflict [label="Slot unavailable\nKeep original reservation", fillcolor="#F6EADB", color="#C9A879"]
+    plan [label="Plan booking change\nRetain, move or release"]
+    wait [label="If a slot is freed\nAllocate eligible waitlist customer"]
+    commit [label="Commit booking outcome", fillcolor="#DCEEE9", color="#80B2A8"]
+    lock -> plan [label="valid"]
+    lock -> conflict [label="conflict"]
+    plan -> wait
+    wait -> commit
+    {rank=same; plan; conflict}
+  }
+  result [label="Verified customer reply\nConfirmation or alternatives", fillcolor="#DCEEE9", color="#80B2A8"]
+  intent -> lock
+  commit -> result
+  conflict -> result
+}

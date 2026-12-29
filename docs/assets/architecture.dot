@@ -1,0 +1,32 @@
+digraph Architecture {
+  graph [rankdir=TB, bgcolor="#F5F8F7", pad="0.35", nodesep=0.5, ranksep=0.60, fontname="DejaVu Sans", fontsize=20, fontcolor="#18313A", label="SHRAMII  /  SERVICE OPERATIONS", labelloc=t, labeljust=l]
+  node [shape=box, style="rounded,filled", fontname="DejaVu Sans", fontsize=13, color="#A7BDB9", fillcolor="#FFFFFF", fontcolor="#18313A", margin="0.22,0.15", penwidth=1.3]
+  edge [color="#698782", fontname="DejaVu Sans", fontsize=10, fontcolor="#415D59", arrowsize=0.65, penwidth=1.3]
+  input [label="Customer input\nStreamlit text simulator"]
+  trace [label="LangSmith\nOptional traces", fillcolor="#E5EFED"]
+  agents [shape=plain, label=<
+    <TABLE BORDER="1" COLOR="#A7BDB9" CELLBORDER="0" CELLSPACING="0" CELLPADDING="14" BGCOLOR="#FFFFFF">
+     <TR><TD COLSPAN="4" BGCOLOR="#18313A"><FONT COLOR="white" POINT-SIZE="14"><B>LANGGRAPH  ·  SHARED TURN STATE</B></FONT></TD></TR>
+     <TR><TD COLSPAN="4" ALIGN="LEFT"><FONT POINT-SIZE="11">Booking ID  ·  Intent  ·  Extracted details  ·  Retry counters</FONT></TD></TR>
+     <TR><TD PORT="calling" BGCOLOR="#DCEEE9"><B>Calling agent</B><BR/><FONT POINT-SIZE="11">Menu and consent</FONT></TD>
+         <TD PORT="detail" BGCOLOR="#E5EFED"><B>Detail agent</B><BR/><FONT POINT-SIZE="11">Extract and retrieve</FONT></TD>
+         <TD PORT="decision" BGCOLOR="#DCEEE9"><B>Decision agent</B><BR/><FONT POINT-SIZE="11">Validate and execute</FONT></TD>
+         <TD PORT="human" BGCOLOR="#F6EADB"><B>Human handoff</B><BR/><FONT POINT-SIZE="11">Urgent or unclear</FONT></TD></TR>
+    </TABLE>>]
+  knowledge [label="Language &amp; knowledge\nLangChain / Gemini / Ollama\nApproved bilingual FAQ"]
+  scheduler [label="Deterministic scheduler\nValidated booking operation"]
+  postgres [label="PostgreSQL\nTransactions and schedule", shape=cylinder, fillcolor="#E7EEFA", color="#A5B7D9"]
+  result [label="Verified response\nText or optional browser TTS", fillcolor="#DCEEE9", color="#80B2A8"]
+  mongo [label="MongoDB\nTranscript and decision audit", shape=cylinder, fillcolor="#E7EEFA", color="#A5B7D9"]
+  input -> agents:nw
+  trace -> agents [style=dashed, arrowhead=none]
+  {rank=same; input; trace}
+  agents:detail:s -> knowledge [dir=both, label="JSON / FAQ"]
+  agents:decision:s -> scheduler [label="request"]
+  agents:e -> result:n [label="reply / handoff"]
+  {rank=same; knowledge; scheduler}
+  scheduler -> postgres [label="SQL transaction"]
+  scheduler -> result [label="verified outcome"]
+  result -> mongo [label="turn audit"]
+  {rank=same; postgres; result; mongo}
+}
