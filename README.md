@@ -1,141 +1,153 @@
-<div align="center">
+<p align="center">
+  <img src="docs/assets/readme-hero.png" alt="Shramii — every conversation, one verified outcome" width="100%">
+</p>
 
-# Shramii
+<p align="center">
+  <a href="https://github.com/rohithsuresh21/shramii-ai-agent/actions/workflows/tests.yml"><img alt="Build and integration tests" src="https://github.com/rohithsuresh21/shramii-ai-agent/actions/workflows/tests.yml/badge.svg"></a>
+  <img alt="Python 3.12" src="https://img.shields.io/badge/Python-3.12-172C38?style=flat-square&logo=python&logoColor=white">
+  <img alt="LangGraph" src="https://img.shields.io/badge/Orchestration-LangGraph-147D6C?style=flat-square">
+  <img alt="PostgreSQL 16" src="https://img.shields.io/badge/PostgreSQL-16-336791?style=flat-square&logo=postgresql&logoColor=white">
+  <img alt="MongoDB 7" src="https://img.shields.io/badge/MongoDB-7-147D6C?style=flat-square&logo=mongodb&logoColor=white">
+</p>
 
-![Shramii — service operations, from customer conversation to a verified repair visit](docs/assets/cover.png)
+<p align="center">
+  <a href="#see-it-work">See it work</a> ·
+  <a href="#architecture">Architecture</a> ·
+  <a href="#inside-the-system">Internals</a> ·
+  <a href="#installation">Installation</a> ·
+  <a href="#verification">Verification</a> ·
+  <a href="#contributing">Contributing</a>
+</p>
 
-### A voice-first service desk with transaction-safe repair scheduling
+# A conversational service desk, backed by real booking logic
 
-[![CI](https://github.com/rohithsuresh21/shramii-ai-agent/actions/workflows/tests.yml/badge.svg)](https://github.com/rohithsuresh21/shramii-ai-agent/actions/workflows/tests.yml)
-![Python 3.12](https://img.shields.io/badge/Python-3.12-315B72?logo=python&logoColor=white)
-![LangGraph](https://img.shields.io/badge/Orchestration-LangGraph-116B67)
-![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-336791?logo=postgresql&logoColor=white)
-![MongoDB](https://img.shields.io/badge/MongoDB-7-177D53?logo=mongodb&logoColor=white)
+**Shramii** is a multi-agent prototype for appliance-repair operations. It takes a customer's confirmation, cancellation, rescheduling request or service question, interprets the request in English or Hindi, and executes the next appropriate operation against the schedule.
 
-[Quick start](#quick-start) · [Architecture](#architecture) · [Demo scenarios](#demo-scenarios) · [Engineering](#engineering) · [Contributing](#contributing)
+The central engineering constraint is simple: **a language model can interpret a request, but only the execution layer can confirm a booking.**
 
-</div>
+A customer who asks for an occupied slot should be offered another time, not get a fabricated confirmation. A cancelled booking should release its reservation and make that capacity available to a suitable waiting customer. An unsupported price query or urgent safety issue should reach human review. These are explicit graph transitions and database operations, rather than informal instructions given to a chatbot.
+
+<table align="center">
+  <tr>
+    <td align="center"><strong>10</strong><br><sub>Initial repair visits</sub></td>
+    <td align="center"><strong>3</strong><br><sub>Technicians</sub></td>
+    <td align="center"><strong>4</strong><br><sub>Waitlisted customers</sub></td>
+    <td align="center"><strong>2</strong><br><sub>Supported languages</sub></td>
+  </tr>
+</table>
+
+> The repository runs entirely with fictional data and a local text simulator by default. Real model providers and databases are configurable. It does not make live telephone calls.
+
+## See it work
+
+Consider booking `B001`. It is originally reserved with technician `T01` at 09:00. The customer asks to move the visit to 14:00. Shramii finds an available technician, moves the visit, releases the original reservation and allocates that freed slot to the first eligible waitlisted customer.
+
+<img src="docs/assets/readme-scenario.png" alt="Actual mock-mode execution: B001 moves from T01 at 09:00 to T03 at 14:00; W001 receives T01 at 09:00." width="100%">
+
+*Figure: before and after schedule, rendered from an actual mock-mode execution. The illustration is not a screenshot or fabricated production metric.*
+
+The entire sequence can be reproduced from a clean fixture:
+
+```python
+from shramii.config import Settings
+from shramii.factory import create_system
+
+system = create_system(Settings(provider="mock", storage="memory"))
+state, prompt = system.start("B001")
+
+state = system.turn(state, "3")
+state = system.turn(state, "problem: not cooling; landmark: school; 2 PM")
+
+print(state["outcome"].response_text)
+# Your visit has been moved to 14:00.
+```
+
+The output is backed by the scheduler's actual result, not a response guessed by the language model. The same execution contract is used when the memory implementation is replaced with PostgreSQL.
+
+[Run the application](#installation) · [Read the demo walkthrough](docs/demo.md)
 
 ---
 
-A customer confirms a home-appliance repair visit. Another needs to reschedule. A third reports a burning smell. The service team has limited technician availability and a waiting list. Each interaction must be interpreted correctly, reflected in the schedule, and answered without promising something the backend has not committed.
+## What the system handles
 
-Shramii is a working prototype of this service operation. It combines **bilingual conversational extraction**, **deterministic booking decisions**, and **durable operational records** in one explicitly routed LangGraph workflow.
-
-It is intentionally built around a small, reproducible scenario rather than a live call center. Every customer, booking, fee and technician in the repository is fictional.
-
-## At a glance
-
-| | Capability |
-| :--- | :--- |
-| **Customer interaction** | Confirm, cancel, reschedule, clarify and opt out using DTMF-style input or English/Hindi text. |
-| **Language layer** | LangChain structured output through Gemini or local Ollama; deterministic mock extractor for offline development. |
-| **Knowledge retrieval** | Conservative FAQ retrieval, bilingual approved responses and human fallback when evidence is missing. |
-| **Scheduling** | Fixed technician slots, serialized PostgreSQL transactions, database-level uniqueness and waitlist assignment. |
-| **Operational visibility** | Streamlit service desk, customer-facing response, schedule, decision reasons and human escalation queue. |
-| **Verification** | Unit, scenario, concurrency, UI and live database integration tests; optional LangSmith tracing. |
-
-![Shramii system architecture showing the three agents, shared state, scheduling transaction, bilingual retrieval and audit path](docs/assets/architecture.png)
-
-## Why this design?
-
-Language models are useful for understanding people; they are not reliable transactional databases. Shramii draws a strict boundary between interpretation and execution:
-
-- The language layer extracts intent and requested details into a validated schema.
-- The decision layer checks the authoritative schedule and executes only supported operations.
-- The scheduler moves or releases a reservation atomically and can allocate the newly available slot to an eligible waitlisted customer.
-- The customer hears the verified outcome, not an uncommitted proposal.
-- The audit store records the conversation and the reason behind the decision.
-
-This separation makes the difficult paths easy to reproduce: working hours, vague requests, unavailable slots, invalid input, unsupported prices and urgent escalation.
-
-## Quick start
-
-Requires Python 3.12 and Git. The default uses mock extraction and memory storage: **no API key, Docker or phone number is necessary.**
-
-### Windows (PowerShell)
-
-```powershell
-git clone https://github.com/rohithsuresh21/shramii-ai-agent.git
-cd shramii-ai-agent
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
-Copy-Item .env.example .env
-python -m streamlit run app.py
-```
-
-### macOS / Linux
-
-```bash
-git clone https://github.com/rohithsuresh21/shramii-ai-agent.git
-cd shramii-ai-agent
-python3.12 -m venv .venv
-source .venv/bin/activate
-python -m pip install -r requirements.txt
-cp .env.example .env
-python -m streamlit run app.py
-```
-
-Open the local URL printed by Streamlit. Select a booking, start a simulated call, and enter:
-
-```text
-1
-problem: not cooling; landmark: school; 9 AM
-```
-
-The customer reply is displayed beside the structured extraction and tomorrow's updated technician schedule. The **Speak reply** control uses the browser's installed speech voices, where available. It never speaks the raw JSON.
-
-### Reproduce the scenarios without the interface
-
-```bash
-python -m shramii.demo
-```
-
-The command emits one JSON record per scenario, including status, decision reason, response text and escalation status. It also runs a deliberate model-timeout injection to demonstrate the failure path.
+| Capability | Implementation |
+| --- | --- |
+| Call interaction | DTMF-style confirmation, cancellation, rescheduling and no-answer handling |
+| Multilingual conversation | English and Hindi extraction, follow-up questions and localized responses |
+| Typed outputs | Pydantic validation for language-model data and operational outcomes |
+| Grounded questions | Closed FAQ retrieval, approved answer matching and human fallback |
+| Schedule reconciliation | Deterministic slot selection, failed-reschedule preservation and waitlist allocation |
+| Data persistence | Relational bookings in PostgreSQL; transcript and decision audit in MongoDB |
+| Customer preferences | Persistent do-not-call flag checked before new simulated calls |
+| Observability | Optional LangSmith traces, outcome reasons and surfaced audit failures |
+| Voice response | Browser text-to-speech for the verified reply, when a supported voice is available |
 
 ## Architecture
 
-### Three agents, one explicit state
+<img src="docs/assets/readme-architecture.png" alt="Architecture illustration: shared-state LangGraph calling and detail agents, language and FAQ, deterministic decision agent, PostgreSQL, verified response, MongoDB and LangSmith." width="100%">
 
-| Agent | Responsibilities | Does not do |
-| --- | --- | --- |
-| **Calling** | Interpret fixed choices, check opt-out, record no answer and bound invalid-key retries. | Allocate technician slots. |
-| **Detail** | Extract problem, landmark, slot and intent; retrieve FAQ; request clarification; recognize urgent cases. | Commit a booking or invent a price. |
-| **Decision** | Execute validated requests via the storage adapter and build a response from the outcome. | Interpret arbitrary unvalidated customer instructions. |
+The service is organized into four boundaries:
 
-Each conversation turn enters the compiled graph with the current booking, intent, extracted details and counters. The simulator supplies that state on the next turn. Human escalation is modeled as a named termination path with a stored reason, not a live operator connection.
+1. **Conversation:** the Streamlit simulator accepts a menu choice or free text and retains conversation state across turns.
+2. **Interpretation:** LangGraph and LangChain route interactions through agents, extract typed information, retrieve approved FAQ answers and request clarification when required.
+3. **Execution:** the scheduling engine plans validated operations without model-controlled SQL. PostgreSQL enforces uniqueness and persists changes atomically.
+4. **Delivery and audit:** the outcome becomes the customer's reply, with an optional speech adapter and a separate audit record.
+
+The graph is evaluated once per customer turn. It does not hold an open telephone connection or run a background call center. The caller owns the conversational session state between turns.
+
+### Agent graph
+
+The three agents have separate responsibilities; human review is an explicit terminal node.
 
 ```mermaid
 flowchart TD
-    A[Customer input] --> B[Calling agent]
-    B -->|Free text / details| C[Detail agent]
-    B -->|Cancel| D[Decision agent]
-    B -->|Retry / no answer| E[Record outcome]
-    C --> F[LangChain structured extraction]
-    F --> G{Outcome}
-    G -->|Valid intent| D
-    G -->|Missing details| E
-    G -->|Question| H[FAQ retrieval]
-    H -->|Approved answer| E
-    H -->|No evidence| I[Human handoff]
-    G -->|Urgent or unresolved| I
-    D --> J[Transactional scheduling]
-    J --> E
-    I --> E
-    E --> K[Verified text response and audit]
+    S([Customer turn]) --> C[Calling agent]
+    C -->|Confirm or reschedule details| D[Detail agent]
+    C -->|Explicit cancellation| X[Decision agent]
+    C -->|Invalid key, no answer, prompt| R[Return response]
+    D --> L[LangChain structured extraction]
+    L --> V{Validated intent}
+    V -->|Complete booking request| X
+    V -->|Missing or vague detail| R
+    V -->|Question| K[FAQ retrieval]
+    K -->|Approved source| R
+    K -->|No evidence| H[Human handoff]
+    V -->|Urgent or unresolved| H
+    X --> P[Schedule transaction]
+    P --> R
+    H --> R
+    R --> E([Outcome and audit])
 ```
 
-Read the detailed [flow diagram](docs/flow.md) and proposed [booking-platform integration](docs/integration.md).
+| Node | Input | Output | Source |
+| --- | --- | --- | --- |
+| Calling agent | Booking, input and consent | Menu decision or route | [calling.py](shramii/calling.py) |
+| Detail agent | Free text, shared state | Extraction, clarification, approved answer or escalation | [detail.py](shramii/detail.py) |
+| Decision agent | Validated intent and booking details | Verified reservation outcome | [decision.py](shramii/decision.py) |
+| Human handoff | Reason and urgency | Escalation disposition | [handoff.py](shramii/handoff.py) |
 
-### From language to an actionable schema
+### Shared conversation state
 
-The language model returns an `Extraction` object. It is a typed, validated representation of the customer's request.
+The graph carries the booking identifier, language, conversation phase, current intent, collected repair details and bounded retry/clarification counters. Each turn receives a fresh event identifier, which connects SQL response logging to the MongoDB audit document.
+
+State is explicit instead of hidden in an unbounded language-model conversation. The simulator supplies the next state to the next invocation.
+
+See [state.py](shramii/state.py) and [graph.py](shramii/graph.py) for the actual schema and conditional edges.
+
+---
+
+## Inside the system
+
+### 1. Structured extraction and language-model boundary
+
+The extraction adapter translates a free-text message into the Pydantic `Extraction` schema. The configured model can use Gemini or local Ollama through LangChain's structured-output interface. Mock mode implements a limited set of deterministic patterns so the architecture is independently testable without an API key.
+
+A real extraction from the rescheduling example above:
 
 ```json
 {
   "language": "en",
-  "intent": "reschedule",
+  "intent": "details",
   "appliance_problem": "not cooling",
   "landmark": "school",
   "preferred_slot": "14:00",
@@ -145,7 +157,84 @@ The language model returns an `Extraction` object. It is a typed, validated repr
 }
 ```
 
-A separate `Outcome` represents what the system actually decided. The following is an illustrative response for an available slot:
+The extraction intent is `details` because the prior menu selection already established the rescheduling intent. LangGraph combines those fields with the previous state. A missing landmark, problem or specific time triggers clarification rather than premature execution.
+
+**Important separation:** the model produces input data for the application, not SQL statements, transaction commands or customer-facing success guarantees.
+
+Code: [extractor.py](shramii/extractor.py) · [prompts.py](shramii/prompts.py) · [models.py](shramii/models.py)
+
+### 2. Closed-domain retrieval and grounded responses
+
+A small, approved knowledge base provides fictional service information in English and Hindi. The retriever normalizes input and matches complete multilingual phrases against FAQ keywords, ranks matches by phrase specificity and rejects missing or ambiguous evidence.
+
+```text
+Customer question
+    → normalize and match FAQ phrases
+    → select unambiguous approved entry
+    → answer in the requested language
+    → validate generated reply against approved text
+          or escalate when no evidence exists
+```
+
+The approach is intentionally conservative at this document scale: no vector database, external search or invented repair-price estimates are required. In live-model mode the approved retrieved response is the grounding constraint; the canonical answer remains the safe fallback.
+
+| Example | Result |
+| --- | --- |
+| “What is the visit fee?” | Approved mock FAQ response with a source identifier |
+| “How much will the repair cost?” | No verified quote; human review |
+
+Code: [rag.py](shramii/rag.py) · [faq.json](data/faq.json) · [bilingual examples](data/training.jsonl)
+
+### 3. Deterministic reservation planning
+
+The scheduler is intentionally independent of LangChain and LangGraph. It accepts the active visits, waitlist, booking identifier and requested action, then returns a proposed state change and reason.
+
+For confirmation or a new time:
+
+- Exclude the target booking when computing occupied slots.
+- Prefer its existing technician when that technician is free, then consider the remaining technicians in fixed order.
+- If no technician is available for the requested time, return valid alternatives without changing the original reservation.
+- If a reservation is released by cancellation or successful rescheduling, select an eligible waitlisted customer by priority and customer identifier.
+- Exclude customers who opted out, already have an active visit, or specify an incompatible preferred time.
+
+The planner does not persist anything itself. The memory adapter executes it under a lock; the relational adapter executes it within a transaction.
+
+Code: [scheduler.py](shramii/scheduler.py) · [memory.py](shramii/memory.py) · [postgres.py](shramii/postgres.py)
+
+### 4. Transaction safety and the waiting list
+
+A time slot is a shared resource across all conversations. A successful response is emitted only when execution returns a verified outcome.
+
+In the PostgreSQL implementation:
+
+```text
+BEGIN
+  acquire transaction-scoped advisory lock
+  lock target visit, applicable schedule, and waiting-list records
+  compute deterministic booking operation
+  write changed visit and eligible waitlist allocation
+COMMIT
+```
+
+The schema also provides the last line of defense against conflicting writes:
+
+```sql
+CREATE UNIQUE INDEX IF NOT EXISTS active_technician_slot
+ON visits (technician_id, visit_date, slot)
+WHERE status <> 'cancelled';
+```
+
+The active-customer uniqueness constraint additionally prevents two active visits for the same customer on a date. Both constraints preserve historical cancelled records.
+
+If a transaction fails, the application cannot truthfully report a successful booking; its decision path returns a human-review outcome. If the requested slot is full, the original reservation is retained.
+
+This prototype deliberately serializes schedule modifications using a single advisory lock. That simplifies correctness for a small service operation, but a higher-throughput deployment would need a resource-scoped locking or allocation strategy.
+
+Schema: [sql/schema.sql](sql/schema.sql) · [query recipes](sql/queries.sql)
+
+### 5. Output envelope and browser speech
+
+The operational result is a distinct Pydantic `Outcome` object. For the executed rescheduling scenario, the returned value is:
 
 ```json
 {
@@ -158,55 +247,139 @@ A separate `Outcome` represents what the system actually decided. The following 
 }
 ```
 
-Only `response_text` is passed to the optional speech widget. The remaining data supports the workflow, schedule and audit.
+Only `response_text` enters the optional text-to-speech widget. The other fields remain available to the service desk and audit layer. Speech is produced by the browser's installed voices; no external TTS service or telephone interaction is implied.
 
-### Booking lifecycle
+Code: [voice.py](shramii/voice.py) · [messages.py](shramii/messages.py)
 
-![Booking lifecycle: a verified transaction confirms or moves a reservation; conflicts retain the original booking; freed slots can be allocated to waiting customers](docs/assets/booking-lifecycle.png)
+### 6. Persistence and observability
 
-The prototype uses four fixed service times per technician. The scheduler plans against active visits, then persists the result inside a PostgreSQL transaction protected by an advisory lock. Partial unique indexes prevent two active bookings from claiming the same technician and slot, even if the application logic is wrong.
+The relational and document databases serve different access patterns.
 
-A failed reschedule leaves the original reservation intact. Explicit cancellations and successful moves may release a slot; the highest-priority eligible waiting customer is assigned to that slot in the same transaction.
+| PostgreSQL — authoritative operations | MongoDB — operational history |
+| --- | --- |
+| Customers and do-not-call preferences | Per-turn conversation text |
+| Technicians and scheduled visits | Extracted structured JSON |
+| Waiting-list eligibility and status | Outcome, decision reason and escalation |
+| Call responses and final schedule | Booking and event identifiers |
 
-## Run with real infrastructure
+The audit writes follow the operational result. SQL scheduling is authoritative; MongoDB persistence is a separate operation. If an audit write fails, the returned state exposes an audit warning rather than claiming that a committed booking failed. The implementation does not claim a distributed transaction across both databases.
 
-### PostgreSQL and MongoDB
+A production system should use a durable transactional outbox and idempotent event processing. For current development, [LangSmith](#langsmith-tracing) exposes turn-level traces and intentionally injected failure paths.
+
+---
+
+## Installation
+
+### Run locally in mock mode
+
+No API key is needed. The default configuration uses the same LangGraph, validation and scheduling layers as the database-backed mode, with a limited mock extractor and in-memory stores.
+
+**Windows / PowerShell**
+
+```powershell
+git clone https://github.com/rohithsuresh21/shramii-ai-agent.git
+cd shramii-ai-agent
+
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+
+Copy-Item .env.example .env
+python -m streamlit run app.py
+```
+
+<details>
+<summary><strong>macOS / Linux</strong></summary>
+
+```bash
+git clone https://github.com/rohithsuresh21/shramii-ai-agent.git
+cd shramii-ai-agent
+
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+
+cp .env.example .env
+python -m streamlit run app.py
+```
+
+</details>
+
+Use Python 3.12. Open the address printed by Streamlit, select `B001`, start a simulated call and enter `3`, followed by:
+
+```text
+problem: not cooling; landmark: school; 2 PM
+```
+
+You'll see the verified reply, extracted JSON, schedule and escalation queue. The browser's **Speak reply** control is optional.
+
+For a non-interactive run covering every scenario:
+
+```bash
+python -m shramii.demo
+```
+
+### Run with PostgreSQL and MongoDB
+
+Start the included isolated services:
 
 ```bash
 docker compose up -d
 ```
 
-Set `STORAGE=database` in `.env`, then:
+Set the storage configuration in `.env`:
+
+```dotenv
+STORAGE=database
+POSTGRES_DSN=postgresql://shramii:shramii@localhost:5432/shramii_demo
+MONGO_URI=mongodb://localhost:27017
+MONGO_DATABASE=shramii_demo
+```
+
+Initialize the mock database and start the interface:
 
 ```bash
 python -m shramii.seed
 python -m streamlit run app.py
 ```
 
-The Compose services bind to localhost only and use a disposable demo database. Use `python -m shramii.seed --reset` only when you intend to discard the existing demo records.
+The services bind to localhost, use fictional fixtures and are not intended to be exposed to public networks. To deliberately discard the current demo records, use `python -m shramii.seed --reset`.
 
-| Store | Data | Why |
+### Model providers
+
+Choose one provider in `.env`. Storage and model selection are independent.
+
+| Provider | Configuration | Best use |
 | --- | --- | --- |
-| PostgreSQL | Customers, visits, technicians, waitlist, call responses and schedule view | Relational constraints and transactional allocation. |
-| MongoDB | Transcript, extraction JSON, outcome and escalation | Flexible audit documents with booking/event identifiers. |
+| Mock | `MODEL_PROVIDER=mock` | Repeatable development and automated verification |
+| Ollama | `MODEL_PROVIDER=ollama`, `MODEL_NAME=qwen3.5:2b` | Running compatible models on a local machine |
+| Gemini | `MODEL_PROVIDER=gemini`, compatible `MODEL_NAME`, `GOOGLE_API_KEY` | Managed structured-output inference |
 
-SQL examples and the schema are documented in [sql/](sql/README.md). The Mongo write is separate from the booking transaction; an audit failure is surfaced rather than misrepresented as a failed booking. Production integration should employ a transactional outbox and durable event deduplication.
+For Ollama, install the configured model and start the Ollama service. For Gemini, choose an available model that supports the required structured output and add your own key.
 
-### Choose a language model
+<details>
+<summary><strong>All configuration variables</strong></summary>
 
-The default `MODEL_PROVIDER=mock` is an explicit reference implementation, not a simulated claim of language-model inference. To enable live language extraction, configure one of these providers:
-
-| Mode | Environment | Notes |
+| Variable | Default | Purpose |
 | --- | --- | --- |
-| **Mock** | `MODEL_PROVIDER=mock` | Repeatable, free offline tests, limited to supported patterns. |
-| **Ollama** | `MODEL_PROVIDER=ollama`, `MODEL_NAME=qwen3.5:2b` | Start Ollama locally and install the model first. |
-| **Gemini** | `MODEL_PROVIDER=gemini`, `MODEL_NAME=<structured-output-capable-model>`, `GOOGLE_API_KEY=<your-key>` | Choose an available model for your API account. |
+| `MODEL_PROVIDER` | `mock` | Extraction provider |
+| `MODEL_NAME` | `qwen3.5:2b` | Model name for live extraction |
+| `GOOGLE_API_KEY` | empty | Gemini credential |
+| `STORAGE` | `memory` | Memory or database adapter |
+| `POSTGRES_DSN` | local demo DSN | Relational connection |
+| `MONGO_URI` | `mongodb://localhost:27017` | Document-store connection |
+| `MONGO_DATABASE` | `shramii_demo` | Document database |
+| `LANGSMITH_TRACING` | `false` | Enable optional traces |
+| `LANGSMITH_API_KEY` | empty | LangSmith credential |
+| `LANGSMITH_PROJECT` | `shramii-assignment` | Trace collection |
 
-Live model outputs must still pass schema validation. Retrieval-augmented FAQ replies are accepted only when they match the approved source; no-evidence questions go to a human. API credentials must stay in `.env`, which is ignored by Git.
+</details>
 
-### Tracing
+Never commit API keys or real customer information. The repository ignores `.env` and local secret files.
 
-For an optional LangSmith run:
+### LangSmith tracing
+
+To inspect actual agent execution in LangSmith, enable the following in your local environment:
 
 ```dotenv
 LANGSMITH_TRACING=true
@@ -214,42 +387,38 @@ LANGSMITH_API_KEY=<your-key>
 LANGSMITH_PROJECT=shramii-assignment
 ```
 
-Run the demo and inspect the `customer_turn` traces. The injected `simulated_model_timeout` raises an actual test failure inside the extraction boundary; the enclosing workflow recovers by creating a human handoff. Generate real shareable trace links from your own project. This repository does not contain private traces or tokens.
+Run `python -m shramii.demo` and inspect `customer_turn`. For the deliberate failure case, the `simulated_model_timeout` trace raises a timeout that the system routes to a human.
 
-## Demo scenarios
+Cloud trace links must be generated from an authorized LangSmith project; they are not fabricated or included as example IDs.
 
-Each case is reproducible with the same mock fixtures: 10 visits, 3 technicians and 4 waitlisted customers.
+---
 
-| # | Customer behavior | Expected outcome |
-| ---: | --- | --- |
-| 1 | Presses **7** | Invalid input logged; bounded retry. |
-| 2 | Does not answer | Callback disposition recorded; reservation retained. |
-| 3 | Confirms, then says they will not be home | Clarify whether to cancel or change; do not release prematurely. |
-| 4 | “Come sometime after lunch, maybe” | Request an exact service slot. |
-| 5 | Requests a fully occupied time | Keep the original visit and offer alternatives. |
-| 6 | Reports a burning smell | Safety message and urgent human escalation. |
-| 7 | Asks for an unknown repair cost | No invented quote; human handoff. |
-| 8 | “Do not call me again” | Persist opt-out and suppress future simulated calls. |
+## Verification
 
-Additional scenarios verify the confirmed/rescheduled happy paths, priority-based allocation, concurrent reschedules, schema validation, grounded FAQ, transaction failures and UI interactions.
+The project has both infrastructure-free and live-database verification. Every required customer behavior is asserted by tests, not just described in the documentation.
 
-## Engineering
+<p align="center">
+  <strong>24 local tests passed &nbsp;·&nbsp; 1 live database test passed in CI &nbsp;·&nbsp; 8/8 required scenarios verified</strong>
+</p>
 
-### Repository map
+[Verified GitHub Actions run](https://github.com/rohithsuresh21/shramii-ai-agent/actions/runs/52597197813) · [Observed scenario results](docs/test-results.md)
 
-| Path | Contents |
-| --- | --- |
-| [`shramii/`](shramii/README.md) | Core agents, graph, model adapters, storage adapters and scheduler |
-| [`data/`](data/README.md) | Bilingual FAQ and 10 labeled JSONL examples |
-| [`sql/`](sql/README.md) | Database schema, constraints and inspection queries |
-| [`tests/`](tests/README.md) | Verification strategy and scenario suites |
-| [`docs/`](docs/README.md) | Architecture, integration, test evidence and runbook |
-| [`docs/assets/`](docs/assets/README.md) | Reproducible architecture illustrations and demo visuals |
-| [`.github/`](.github/README.md) | CI and contribution templates |
-| [`app.py`](app.py) | Streamlit service desk |
-| [`compose.yaml`](compose.yaml) | Isolated PostgreSQL and MongoDB services |
+### Behavioral contract
 
-### Development workflow
+| Customer behavior | Expected response / outcome | State guarantee |
+| --- | --- | --- |
+| Invalid key `7` | Prompt again; bounded retries | No booking mutation |
+| No answer | Record callback disposition | Keep the reservation |
+| “Actually, I will not be home” | Clarify whether to cancel or change | No premature cancellation |
+| “Come sometime after lunch” | Ask for a specific time | Do not invent a slot |
+| Fully occupied slot | Offer alternatives | Original reservation retained |
+| Burning smell | Safety message and human escalation | No unsupported diagnosis |
+| Unknown repair cost | Approved-source fallback and human review | No fabricated price |
+| “Do not call me again” | Persist opt-out | Suppress future simulated calls |
+
+Additional tests cover concurrent scheduling, waitlist priority, extraction schema and Hindi/English FAQ cases, missing details, model timeout, database failure, audit failure, environment loading and the Streamlit conversation.
+
+### Run the quality gates
 
 ```bash
 python -m pip install -r requirements-dev.txt
@@ -258,32 +427,75 @@ ruff format --check .
 python -m pytest -q
 ```
 
-To run the live database integration test, use a freshly seeded disposable database and enable `RUN_DATABASE_TESTS=1`. See the [test runbook](tests/README.md) for the exact commands. CI performs this check automatically.
+The live PostgreSQL/MongoDB test is skipped when disposable service containers are unavailable. The complete test setup is documented in [tests/README.md](tests/README.md); the [CI workflow](.github/workflows/tests.yml) runs it automatically.
 
-Verified baseline and scenario outcomes are recorded in [docs/test-results.md](docs/test-results.md). The current workflow result is available in [GitHub Actions](https://github.com/rohithsuresh21/shramii-ai-agent/actions/workflows/tests.yml).
+The 24 local tests establish repeatable behavior using the mock provider. They do not establish live multilingual model accuracy or speech quality. The database integration check exercises actual PostgreSQL/MongoDB persistence.
 
-### Architectural boundaries
+## Repository layout
 
-- **No model-controlled database writes.** Booking commands pass through deterministic execution.
-- **No unsupported quotes.** The FAQ is the source of approved answers, not a general repair-price model.
-- **No hidden live calls.** Text is the default and browser TTS is optional.
-- **No multi-database atomicity claim.** SQL scheduling is authoritative; audit writes are monitored separately.
-- **No production-readiness claim.** Durable sessions, signed APIs, event deduplication, background callbacks, an outbox, authenticated operator tooling and real telephony remain integration work.
+```text
+shramii-ai-agent/
+├── app.py                        Streamlit service desk
+├── shramii/                      Application and infrastructure
+│   ├── graph.py                  Conditional LangGraph workflow
+│   ├── calling.py                Call response and consent logic
+│   ├── detail.py                 Extraction, FAQ and clarification
+│   ├── decision.py               Validated execution interface
+│   ├── scheduler.py              Pure booking and waitlist planner
+│   ├── extractor.py              Mock, Gemini and Ollama adapters
+│   ├── rag.py                    Conservative FAQ retrieval
+│   ├── models.py                 Pydantic extraction / outcome
+│   ├── postgres.py               Transactional relational storage
+│   ├── mongo.py                  Transcript and decision history
+│   └── memory.py                 In-memory reference adapters
+├── data/                         Approved FAQ and JSONL examples
+├── sql/                          Database schema and query recipes
+├── tests/                        Unit, scenario and integration tests
+├── docs/                         Architecture, evidence, demo runbook
+├── compose.yaml                  Local database services
+└── .github/workflows/            Automated quality gates
+```
+
+| Engineering guide | What it covers |
+| --- | --- |
+| [Application core](shramii/README.md) | Agent and infrastructure contracts |
+| [Data and knowledge](data/README.md) | FAQ records, schema and the ten labeled examples |
+| [Database engineering](sql/README.md) | Tables, indexes and inspection queries |
+| [Test strategy](tests/README.md) | Reproducibility and live-service checks |
+| [Flow design](docs/flow.md) | Routing, shared state and output pipeline |
+| [Integration design](docs/integration.md) | Proposed platform API, event delivery and operator interface |
+| [Demo runbook](docs/demo.md) | Three-minute walkthrough and trace capture |
+
+## From prototype to deployment
+
+The current implementation solves the bounded scheduling scenario; it is not a production call-center service. The proposed platform integration extends the same separation of language and execution:
+
+```mermaid
+flowchart LR
+    P[Booking platform] -->|Signed event| A[API boundary]
+    A --> Q[Durable queue]
+    Q --> G[Agent session]
+    G --> S[(PostgreSQL)]
+    G --> H[Operator queue]
+    S --> O[Transactional outbox]
+    O --> M[(MongoDB audit)]
+    O --> W[Result webhook]
+    W --> P
+```
+
+The above integration is **a design proposal, not implemented endpoints**. Priorities for a real deployment include durable conversation checkpoints, authenticated requests, event deduplication, reliable callback jobs, secure telephony adapters, an operator review queue and privacy-aware trace retention. They are deliberately separated from what the code currently guarantees.
 
 ## Contributing
 
-The most useful contributions are small, reproducible, and test-first. Potential areas include additional bilingual extraction cases, retrieval evaluation fixtures, scheduling invariants, a durable event outbox, and better observability without personal data.
+Good first contributions include multilingual extraction cases, FAQ retrieval evaluation, additional allocation invariants, durable session storage, event outbox reliability, and model-provider contract tests.
 
-Start with [CONTRIBUTING.md](CONTRIBUTING.md) and use the issue or pull-request templates. For security concerns, follow [SECURITY.md](SECURITY.md).
+Please use fictional data, include a reproducible test and preserve the system's separation of interpretation and execution. See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md).
 
-The owner has not yet selected a redistribution license; review the repository's license status before reusing or publishing its code. Repository access and publication remain owner decisions.
+A redistribution license has not yet been selected. Confirm permitted reuse and publication with the repository owner.
 
 ---
 
-<div align="center">
-
-Built around the principle that **a customer-facing promise should follow a verified operation.**
-
-[Source](shramii/README.md) · [Design](docs/flow.md) · [Test evidence](docs/test-results.md)
-
-</div>
+<p align="center">
+  <strong>shramii.</strong><br>
+  <sub>Understand the request. Verify the operation. Return the result.</sub>
+</p>
