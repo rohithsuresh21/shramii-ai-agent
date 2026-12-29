@@ -17,7 +17,7 @@ with left:
     col1,col2=st.columns([2,1])
     booking=col1.selectbox("Booking",[f"B{i:03}" for i in range(1,11)])
     lang=col2.selectbox("Language",["en","hi"],format_func=lambda x:"English" if x=="en" else "Hindi")
-    if st.button("Start simulated call",type="primary",use_container_width=True):
+    if st.button("Start simulated call",type="primary",width="stretch"):
         state,prompt=s.start(booking,lang)
         st.session_state.state=state
         st.session_state.history=[("assistant",prompt)]
@@ -56,13 +56,13 @@ with right:
     counts=[sum(v["status"]==status for v in schedule) for status in ("pending","confirmed","assigned")]
     for col,label,value in zip(st.columns(3),("Pending","Confirmed","Waitlist assigned"),counts):
         col.metric(label,value)
-    st.dataframe(schedule,use_container_width=True,hide_index=True)
+    st.dataframe(schedule,width="stretch",hide_index=True)
     st.subheader("Human escalation queue")
     escalations=s.audit.escalations()
     if not escalations:
         st.info("No escalations recorded.")
     else:
-        st.dataframe([{"booking":d["booking_id"],"reason":d["outcome"]["reason"],"customer":d["transcript"]["customer"]} for d in escalations],hide_index=True,use_container_width=True)
+        st.dataframe([{"booking":d["booking_id"],"reason":d["outcome"]["reason"],"customer":d["transcript"]["customer"]} for d in escalations],hide_index=True,width="stretch")
     if st.button("Reset memory demo",disabled=cfg.storage!="memory"):
         for key in ("system","state","history"):
             st.session_state.pop(key,None)
