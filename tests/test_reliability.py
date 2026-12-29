@@ -46,3 +46,19 @@ def test_audit_failure_visible_after_commit():
     a=s.turn(a,"2")
     assert a["outcome"].status=="cancelled"
     assert "Mongo audit" in a["audit_warning"]
+
+def test_repeated_ambiguous_details_handoff():
+    s=system()
+    a,_=s.start("B001")
+    a=s.turn(a,"1")
+    for _ in range(3):
+        a=s.turn(a,"maybe after lunch")
+    assert a["outcome"].human_handoff
+    assert "unclear" in a["outcome"].reason
+
+def test_key_cancel_after_initial_confirmation():
+    s=system()
+    a,_=s.start("B001")
+    a=s.turn(a,"1")
+    a=s.turn(a,"2")
+    assert a["outcome"].status=="cancelled"
