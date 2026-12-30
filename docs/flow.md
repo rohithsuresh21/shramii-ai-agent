@@ -1,5 +1,10 @@
 # Agent and response flow
 
+This implementation refines [the original agent diagram and integration sketch](design-evolution.md). The orange calling, detail and decision stages remain in their original order; the annotations expose state, validation, slot transactions and the response envelope.
+
+![Annotated original agent design](assets/refined-original-design.svg)
+
+
 ```mermaid
 flowchart TD
   A[Booking platform / text simulator] --> B[Calling agent]
