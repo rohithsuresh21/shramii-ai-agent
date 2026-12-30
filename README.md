@@ -84,7 +84,16 @@ The output is backed by the scheduler's actual result, not a response guessed by
 
 ## Architecture
 
-<img src="docs/assets/readme-architecture.png" alt="Architecture illustration: shared-state LangGraph calling and detail agents, language and FAQ, deterministic decision agent, PostgreSQL, verified response, MongoDB and LangSmith." width="100%">
+<img src="docs/assets/refined-original-design.svg" alt="Annotated refinement of Rohith's original agent and integration design" width="100%">
+
+**Design provenance:** This implementation follows the original hand-designed Excalidraw workflow. The three orange agents, input routing, data split, retrieval and scheduler checks, and output branch are retained. See the [design evolution and original exports](docs/design-evolution.md).
+
+<details>
+<summary>View the original integration design (unaltered)</summary>
+
+<img src="docs/assets/original-integration.webp" alt="Original integration design by Rohith M S" width="100%">
+
+</details>
 
 The service is organized into four boundaries:
 
