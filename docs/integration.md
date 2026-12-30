@@ -1,5 +1,12 @@
 # Booking platform integration — proposed, not implemented
 
+The original integration diagram is the design evidence for this proposal. It is preserved unmodified below; the [annotated refinement](design-evolution.md) shows how the original layout maps to the running prototype and proposed platform boundaries.
+
+[![Original integration design by Rohith M S](assets/original-integration.webp)](assets/original-integration.webp)
+
+![Annotated refinement of the original architecture](assets/refined-original-design.svg)
+
+
 ```mermaid
 flowchart LR
   P[Existing booking platform] -->|Signed event / booking ID| A[API gateway]
