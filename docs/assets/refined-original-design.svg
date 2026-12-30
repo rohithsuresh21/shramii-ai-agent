@@ -1,0 +1,116 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1060" width="1600" height="1060" role="img" aria-labelledby="title desc">
+<title id="title">Shramii — annotated original integration design</title>
+<desc id="desc">Customer input and validation on the left, three orange agent stages vertically aligned in the center, knowledge and scheduling checks on the right, separate database storage and response output below. Proposed production integrations are distinguished from implemented components.</desc>
+<defs>
+ <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#adbac7"/></marker>
+ <marker id="accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#ff9452"/></marker>
+ <style>
+ .title{font:700 36px 'Open Sans',sans-serif;fill:#f7f5f1}
+ .caption{font:18px 'Open Sans',sans-serif;fill:#aebac7}
+ .lane{font:700 17px 'Open Sans',sans-serif;letter-spacing:2px;fill:#ff9452}
+ .label{font:700 21px 'Open Sans',sans-serif;fill:#f8f8f4}
+ .body{font:17px 'Open Sans',sans-serif;fill:#bdc7d3}
+ .small{font:15px 'Open Sans',sans-serif;fill:#aebac7}
+ .box{fill:#26313b;stroke:#485561;stroke-width:2;rx:13}
+ .agent{fill:#302a27;stroke:#ff9452;stroke-width:2.8;rx:17}
+ .line{fill:none;stroke:#adbac7;stroke-width:2.4;marker-end:url(#arrow)}
+ .orange{fill:none;stroke:#ff9452;stroke-width:3;marker-end:url(#accent)}
+ .dash{fill:none;stroke:#738598;stroke-width:2;stroke-dasharray:7 6;marker-end:url(#arrow)}
+ </style>
+</defs>
+<rect width="1600" height="1060" fill="#151a20"/>
+<text x="48" y="60" class="title">Shramii / Agent &amp; integration flow</text>
+<text x="50" y="94" class="caption">Rohith M S · annotated refinement of the original Excalidraw design · text simulation prototype</text>
+<path d="M48 120H1552" stroke="#38434e"/>
+<!-- Three original zones -->
+<text x="52" y="158" class="lane">CUSTOMER + INPUT</text>
+<text x="534" y="158" class="lane">LANGGRAPH · SHARED STATE</text>
+<text x="1112" y="158" class="lane">KNOWLEDGE + EXECUTION</text>
+<rect x="510" y="176" width="546" height="665" rx="20" fill="#1d252d" stroke="#54616e" stroke-width="2"/>
+<rect x="530" y="190" width="506" height="40" rx="8" fill="#34404c"/>
+<text x="548" y="217" class="body">booking ID · intent · phase · details · retry counter</text>
+<!-- Input lane -->
+<rect x="48" y="192" width="394" height="91" class="box"/>
+<text x="68" y="225" class="label">Booking platform / customer</text>
+<text x="68" y="254" class="body">Mock records · consent · call or text</text>
+<path d="M245 283V314" class="line"/>
+<rect x="48" y="315" width="394" height="87" class="box"/>
+<text x="68" y="350" class="label">Input adapter</text>
+<text x="68" y="377" class="body">DTMF or free text · EN / HI</text>
+<path d="M442 358H478V316H554" class="orange"/>
+<text x="461" y="344" class="small">turn</text>
+<rect x="48" y="458" width="394" height="130" class="box"/>
+<text x="68" y="492" class="label">PostgreSQL</text>
+<text x="68" y="522" class="body">Customers · visits · technicians</text>
+<text x="68" y="548" class="body">Waiting list · responses · schedule</text>
+<text x="68" y="572" class="small">Unique active slot + transaction lock</text>
+<rect x="48" y="627" width="394" height="120" class="box"/>
+<text x="68" y="662" class="label">MongoDB</text>
+<text x="68" y="691" class="body">Transcripts · extraction JSON</text>
+<text x="68" y="718" class="body">Agent decision and escalation logs</text>
+<!-- Agent lane -->
+<rect x="554" y="254" width="458" height="125" class="agent"/>
+<circle cx="589" cy="288" r="16" fill="#ff9452"/><text x="589" y="294" text-anchor="middle" font-family="Open Sans" font-size="17" font-weight="bold" fill="#16191d">1</text>
+<text x="616" y="295" class="label">Calling agent</text>
+<text x="578" y="328" class="body">1 confirm · 2 cancel · 3 reschedule</text>
+<text x="578" y="353" class="small">Invalid key / no answer / opt-out → disposition</text>
+<path d="M554 345H542V620H554" class="orange"/>
+<text x="524" y="567" class="small" transform="rotate(-90 524 567)">cancel directly</text>
+<path d="M783 379V419" class="orange"/>
+<text x="800" y="404" class="small">confirm / reschedule</text>
+<rect x="554" y="420" width="458" height="128" class="agent"/>
+<circle cx="589" cy="454" r="16" fill="#ff9452"/><text x="589" y="460" text-anchor="middle" font-family="Open Sans" font-size="17" font-weight="bold" fill="#16191d">2</text>
+<text x="616" y="461" class="label">Detail agent</text>
+<text x="578" y="494" class="body">Problem · landmark · preferred slot</text>
+<text x="578" y="521" class="small">Extraction JSON → validate or clarify</text>
+<path d="M783 548V586" class="orange"/>
+<text x="800" y="574" class="small">validated intent</text>
+<rect x="554" y="587" width="458" height="125" class="agent"/>
+<circle cx="589" cy="620" r="16" fill="#ff9452"/><text x="589" y="626" text-anchor="middle" font-family="Open Sans" font-size="17" font-weight="bold" fill="#16191d">3</text>
+<text x="616" y="627" class="label">Decision agent</text>
+<text x="578" y="660" class="body">Confirm · cancel · move · fill waitlist</text>
+<text x="578" y="685" class="small">Only verified schedule operations succeed</text>
+<path d="M783 712V740" class="orange"/>
+<rect x="554" y="741" width="458" height="74" class="box"/>
+<text x="578" y="773" class="label">Outcome envelope</text>
+<text x="578" y="799" class="small">status · reason · response_text · handoff</text>
+<!-- Right knowledge and scheduling -->
+<rect x="1110" y="192" width="442" height="145" class="box"/>
+<text x="1132" y="226" class="label">LangChain + LLM adapter</text>
+<text x="1132" y="255" class="body">Structured extraction (Pydantic)</text>
+<text x="1132" y="282" class="body">Gemini / Ollama or mock provider</text>
+<text x="1132" y="309" class="small">Schema error / timeout → safe handoff</text>
+<path d="M1012 456H1083V266H1110" class="line"/>
+<path d="M1110 303H1098V478H1012" class="line"/>
+<rect x="1110" y="365" width="442" height="130" class="box"/>
+<text x="1132" y="399" class="label">RAG · approved FAQ</text>
+<text x="1132" y="428" class="body">Bilingual price list and service facts</text>
+<text x="1132" y="456" class="body">No verified answer → human review</text>
+<path d="M1012 506H1090V448H1110" class="line"/>
+<rect x="1110" y="535" width="442" height="169" class="box"/>
+<text x="1132" y="569" class="label">Deterministic slot transaction</text>
+<text x="1132" y="599" class="body">Check availability and original booking</text>
+<text x="1132" y="627" class="body">Lock → reserve → allocate → commit</text>
+<text x="1132" y="655" class="body">Full slot: preserve old reservation</text>
+<text x="1132" y="682" class="small">Rollback / retries on failure</text>
+<path d="M1012 647H1110" class="orange"/>
+<path d="M554 634H477V523H442" class="line"/>
+<rect x="1110" y="741" width="442" height="74" class="box"/>
+<text x="1132" y="773" class="label">Human review</text>
+<text x="1132" y="799" class="small">Urgent · unresolved · unavailable knowledge</text>
+<path d="M1012 778H1110" class="line"/>
+<text x="1023" y="764" class="small">escalate</text>
+<path d="M554 780H478V687H442" class="line"/>
+<!-- Bottom response and proposed integration -->
+<path d="M783 815V862" class="orange"/>
+<rect x="510" y="863" width="546" height="83" class="agent"/>
+<text x="534" y="897" class="label">Final response · text / optional TTS</text>
+<text x="534" y="923" class="body">Only verified response_text is spoken</text>
+
+<rect x="48" y="793" width="394" height="70" class="box"/>
+<text x="68" y="824" class="label">LangSmith tracing</text>
+<text x="68" y="850" class="small">Turn, agent nodes, error and recovery</text>
+<path d="M442 827H490V800H510" class="dash"/>
+<rect x="48" y="974" width="1504" height="54" rx="11" fill="#26313b" stroke="#758596" stroke-dasharray="8 6"/>
+<text x="67" y="1008" class="body">PROPOSED PRODUCTION BOUNDARY: signed booking webhook → durable queue → agent session → transactional outbox → result webhook</text>
+</svg>
