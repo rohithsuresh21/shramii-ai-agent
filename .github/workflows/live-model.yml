@@ -1,0 +1,56 @@
+name: Live Ollama smoke test
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/live-model.yml
+permissions:
+  contents: read
+jobs:
+  ollama:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      MODEL_PROVIDER: ollama
+      MODEL_NAME: qwen3.5:2b
+      STORAGE: memory
+      LANGSMITH_TRACING: "false"
+    services:
+      ollama:
+        image: ollama/ollama
+        ports:
+          - 11434:11434
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - name: Download the model to the disposable runner
+        run: |
+          for i in {1..30}; do
+            if curl -fsS http://localhost:11434/api/tags; then break; fi
+            sleep 2
+          done
+          curl --fail --show-error --max-time 600 http://localhost:11434/api/pull -d '{"model":"qwen3.5:2b","stream":false}'
+      - name: Verify real structured extraction and graph scheduling
+        run: |
+          python - <<'PY'
+          import json
+          from shramii.config import Settings
+          from shramii.factory import create_system
+          cfg = Settings()
+          assert cfg.provider == "ollama"
+          system = create_system(cfg)
+          state, _ = system.start("B001")
+          state = system.turn(state, "3")
+          state = system.turn(state, "problem: not cooling; landmark: school; 2 PM")
+          extraction = state.get("extraction")
+          outcome = state["outcome"]
+          print(json.dumps({"extraction": extraction.model_dump() if extraction else None,
+                            "outcome": outcome.model_dump()}, ensure_ascii=False, indent=2))
+          assert extraction is not None, "Live model did not return validated structured output"
+          assert extraction.preferred_slot == "14:00"
+          assert outcome.status == "rescheduled", outcome.reason
+          assert outcome.allocated_waitlist == "W001"
+          PY
