@@ -389,7 +389,7 @@ LANGSMITH_PROJECT=shramii-assignment
 
 Run `python -m shramii.demo` and inspect `customer_turn`. For the deliberate failure case, the `simulated_model_timeout` trace raises a timeout that the system routes to a human.
 
-Cloud trace links must be generated from an authorized LangSmith project; they are not fabricated or included as example IDs.
+Verified, publicly shared mock-mode executions are available in [the LangSmith trace report](docs/traces.md): [successful rescheduling](https://smith.langchain.com/public/943e36fa-2970-44c1-aac8-a42bc9293f13/r) and [failed model call](https://smith.langchain.com/public/eca7c574-7a4a-4ee0-962a-5494e607b93e/r). The failure was deliberately injected; the graph recovered through human handoff.
 
 ---
 
